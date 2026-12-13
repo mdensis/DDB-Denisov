@@ -8,6 +8,9 @@ on:
 env:
   WLED_TAG: v16.0.1
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -45,3 +48,15 @@ jobs:
         with:
           name: WLED_${{ env.WLED_TAG }}_ESP32_Prism
           path: out/
+      - name: Publish to release "wled-prism"
+        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/wled-prism'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: wled-prism
+          name: WLED ${{ env.WLED_TAG }} + Govee Prism (ESP32)
+          prerelease: true
+          files: out/*.bin
+          body: |
+            WLED ${{ env.WLED_TAG }} for classic ESP32 with the Govee Prism usermod.
+            Install stock WLED ${{ env.WLED_TAG }} (ESP32) first via install.wled.me, then upload this .bin in WLED: Config → Security & Updates → Manual OTA update.
+            Setup: see govee-prism/wled/README.md.
