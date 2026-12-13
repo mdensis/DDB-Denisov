@@ -1,0 +1,62 @@
+name: WLED + Govee Prism
+
+on:
+  push:
+    paths: ['govee-prism/wled/**', '.github/workflows/wled-prism.yml']
+  workflow_dispatch:
+
+env:
+  WLED_TAG: v16.0.1
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get WLED ${{ env.WLED_TAG }}
+        run: git clone --depth 1 --branch "$WLED_TAG" https://github.com/wled/WLED wled
+      - name: Add Prism usermod
+        run: |
+          cp -r govee-prism/wled/usermods/govee_prism wled/usermods/
+          cp govee-prism/wled/platformio_override.ini wled/
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: wled/.nvmrc
+      - run: npm ci
+        working-directory: wled
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+        working-directory: wled
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio/.cache
+          key: pio-prism-${{ env.WLED_TAG }}
+      - name: Build
+        run: pio run -e esp32dev_prism
+        working-directory: wled
+      - name: Collect binary
+        run: |
+          mkdir out
+          cp wled/.pio/build/esp32dev_prism/firmware.bin "out/WLED_${WLED_TAG}_ESP32_Prism.bin"
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WLED_${{ env.WLED_TAG }}_ESP32_Prism
+          path: out/
+      - name: Publish to release "wled-prism"
+        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/wled-prism'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: wled-prism
+          name: WLED ${{ env.WLED_TAG }} + Govee Prism (ESP32)
+          prerelease: true
+          files: out/*.bin
+          body: |
+            WLED ${{ env.WLED_TAG }} for classic ESP32 with the Govee Prism usermod.
+            Install stock WLED ${{ env.WLED_TAG }} (ESP32) first via install.wled.me, then upload this .bin in WLED: Config → Security & Updates → Manual OTA update.
+            Setup: see govee-prism/wled/README.md.

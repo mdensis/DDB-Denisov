@@ -1,0 +1,5 @@
+{
+  "name": "govee_prism",
+  "build": { "libArchive": false },
+  "dependencies": {}
+}
