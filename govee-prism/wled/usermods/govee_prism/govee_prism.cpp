@@ -5,7 +5,7 @@
  * 11-byte header before the pixel data, which stock WLED does not send.
  * WLED renders effects as usual; this usermod takes the last rendered frame,
  * applies brightness and gamma, and sends a full Prism frame on its own GPIO
- * using the legacy RMT driver (its own channel, so it does not clash with WLED buses).
+ * using the legacy RMT driver on channel 4 (WLED buses use channels 0..3 here; keep to one or two LED outputs).
  *
  * WLED setup: one LED output of type SM16825 (RGB+WW+CW) on an UNUSED pin,
  * length = lamps x 3. That bus only exists so WLED renders pixels and shows
@@ -50,7 +50,7 @@ class GoveePrismUsermod : public Usermod {
 
     bool     rmtReady    = false;
     int8_t   pinActive   = -1;
-    rmt_channel_t ch     = RMT_CHANNEL_7;
+    rmt_channel_t ch     = RMT_CHANNEL_4;   // ch4 with 4 memory blocks (4..7): fewer refill interrupts, less risk of gaps when Wi-Fi is busy
     uint8_t  frame[PRISM_FRAME_LEN];
     uint32_t lastSend    = 0;
 
@@ -76,7 +76,7 @@ class GoveePrismUsermod : public Usermod {
       pinActive = pin;
       rmt_config_t cfg = RMT_DEFAULT_CONFIG_TX((gpio_num_t)pin, ch);
       cfg.clk_div = 4;           // 80 MHz / 4 = 20 MHz
-      cfg.mem_block_num = 1;
+      cfg.mem_block_num = 4;
       if (rmt_config(&cfg) != ESP_OK || rmt_driver_install(ch, 0, 0) != ESP_OK) { stopRmt(); return; }
       rmt_translator_init(ch, prismTranslate);
       rmtReady = true;
